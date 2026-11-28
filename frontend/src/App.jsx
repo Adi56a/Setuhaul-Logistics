@@ -1650,37 +1650,54 @@ export default function App() {
               {/* Quick Prompts Bar */}
               <div className="quick-prompts-bar">
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', alignSelf: 'center', fontWeight: 600 }}>
-                  Quick Prompts:
+                  Reviewer Scenarios:
                 </span>
+                <button
+                  className="chip-btn"
+                  style={{ borderColor: 'rgba(56, 189, 248, 0.4)', background: 'rgba(56, 189, 248, 0.08)' }}
+                  onClick={() => sendMessage("I will be late for this shipment.")}
+                  title="Scenario 1: Reports delay without duration - Agent asks for estimated time before showing slots"
+                >
+                  ⚡ Vague Delay (Ask ETA)
+                </button>
+                <button
+                  className="chip-btn"
+                  style={{ borderColor: 'rgba(251, 191, 36, 0.4)', background: 'rgba(251, 191, 36, 0.08)' }}
+                  onClick={() => sendMessage("What is my schedule today? Check my consecutive shipments.")}
+                  title="Scenario 2: Driver Workload & consecutive commitments conflict check"
+                >
+                  🚚 Workload & Consecutive Loads
+                </button>
+                <button
+                  className="chip-btn"
+                  style={{ borderColor: 'rgba(244, 63, 94, 0.4)', background: 'rgba(244, 63, 94, 0.08)' }}
+                  onClick={() => sendMessage("Tell me the details and destination for shipment SHP1009.")}
+                  title="Scenario 4: Security RBAC guardrail - Rejects cross-driver query with ACCESS_DENIED"
+                >
+                  🛡️ Cross-Driver Query (RBAC)
+                </button>
+                <button
+                  className="chip-btn"
+                  style={{ borderColor: 'rgba(168, 85, 247, 0.4)', background: 'rgba(168, 85, 247, 0.08)' }}
+                  onClick={() => {
+                    setSelectedDriverId("DRV014")
+                    sendMessage("Critical high-priority load arriving at 11:25 AM. Need urgent dock reassignment.")
+                  }}
+                  title="Scenario 3: High-priority conflict - Deterministic escalation & DB ticket generation"
+                >
+                  🚨 Priority Conflict Escalation
+                </button>
                 <button
                   className="chip-btn"
                   onClick={() => sendMessage("Traffic after Shahpura. Reaching around 11:20. Any slot after 12?")}
                 >
-                  Delay: Shahpura (~11:20 AM)
-                </button>
-                <button
-                  className="chip-btn"
-                  onClick={() => sendMessage("I will be late by 45 minutes due to highway congestion.")}
-                >
-                  Late by 45 Minutes
+                  Shahpura Delay (~11:20 AM)
                 </button>
                 <button
                   className="chip-btn"
                   onClick={() => sendMessage("Evening traffic on highway. ETA 6:30 PM. Can the reefer unload tonight?")}
                 >
-                  Reefer Curfew Query (6:30 PM)
-                </button>
-                <button
-                  className="chip-btn"
-                  onClick={() => sendMessage("I am carrying order ORD-260804-006.")}
-                >
-                  Specify ORD-260804-006
-                </button>
-                <button
-                  className="chip-btn"
-                  onClick={() => sendMessage("Arrived early in yard. Can I unload now?")}
-                >
-                  Early Yard Check-In
+                  Reefer Curfew Query
                 </button>
               </div>
 

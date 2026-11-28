@@ -4,7 +4,7 @@ Evaluates slot compatibility, operating rules, dock events, and unloading durati
 Does NOT rely on an LLM for any physical or operational check.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 from app.repositories.db import DatabaseRepository
 from app.tools.schemas import (
@@ -82,6 +82,143 @@ class FeasibilityService:
                     "Clarification required to determine which shipment is delayed."
                 )
             }
+
+    def get_driver_workload(self, driver_id: str) -> Dict[str, Any]:
+        """
+        Evaluates driver's total daily workload, active and scheduled commitments,
+        expected completion times, and detects scheduling conflicts across
+        consecutive shipments.
+        """
+        driver = self.repo.fetch_one("SELECT * FROM drivers WHERE driver_id = ?;", (driver_id,))
+        if not driver:
+            return {
+                "result_code": ResultCode.TOOL_FAILURE,
+                "driver_id": driver_id,
+                "message": f"Driver {driver_id} not found."
+            }
+
+        shipments = self.repo.fetch_all("""
+            SELECT 
+                s.shipment_id, s.order_reference, s.current_status, s.priority_code,
+                s.origin_city, s.destination_facility_id, s.planned_departure_ts,
+                s.original_eta_ts, s.latest_eta_ts, s.expected_unload_min,
+                s.product_category, s.load_weight_kg,
+                ap.appointment_id, ap.slot_id, ap.appointment_status,
+                sl.slot_start_ts, sl.slot_end_ts, d.dock_code
+            FROM shipments s
+            LEFT JOIN appointments ap ON ap.shipment_id = s.shipment_id 
+                AND ap.is_current = 1 
+                AND ap.appointment_status IN ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS')
+            LEFT JOIN appointment_slots sl ON sl.slot_id = ap.slot_id
+            LEFT JOIN docks d ON d.dock_id = sl.dock_id
+            WHERE s.driver_id = ?
+            ORDER BY s.planned_departure_ts, s.original_eta_ts;
+        """, (driver_id,))
+
+        if not shipments:
+            return {
+                "result_code": ResultCode.AVAILABLE,
+                "driver_id": driver_id,
+                "driver_name": driver["driver_name"],
+                "total_shipments": 0,
+                "shipments": [],
+                "has_schedule_conflict": False,
+                "conflicts": [],
+                "workload_summary": f"Driver {driver['driver_name']} ({driver_id}) has no assigned shipments today."
+            }
+
+        parsed_shipments = []
+        for s in shipments:
+            eff_eta = s["latest_eta_ts"] or s["original_eta_ts"]
+            unload_min = s["expected_unload_min"] or 45
+            
+            if s.get("slot_end_ts"):
+                completion_ts = s["slot_end_ts"]
+            else:
+                try:
+                    dt = datetime.fromisoformat(eff_eta)
+                    completion_ts = (dt + timedelta(minutes=unload_min)).isoformat()
+                except Exception:
+                    completion_ts = eff_eta
+
+            parsed = dict(s)
+            parsed["effective_eta_ts"] = eff_eta
+            parsed["estimated_completion_ts"] = completion_ts
+            parsed_shipments.append(parsed)
+
+        conflicts = []
+        for i in range(len(parsed_shipments) - 1):
+            s1 = parsed_shipments[i]
+            s2 = parsed_shipments[i + 1]
+            
+            if s1["current_status"] in ("CANCELLED", "COMPLETED") or s2["current_status"] in ("CANCELLED", "COMPLETED"):
+                continue
+
+            try:
+                dt_finish1 = datetime.fromisoformat(s1["estimated_completion_ts"])
+                dt_dep2 = datetime.fromisoformat(s2["planned_departure_ts"])
+                
+                # Check direct schedule overlap
+                if dt_finish1 > dt_dep2:
+                    conflicts.append({
+                        "conflict_type": "OVERLAPPING_SCHEDULE",
+                        "first_shipment_id": s1["shipment_id"],
+                        "first_order_ref": s1["order_reference"],
+                        "first_completion_ts": s1["estimated_completion_ts"],
+                        "next_shipment_id": s2["shipment_id"],
+                        "next_order_ref": s2["order_reference"],
+                        "next_departure_ts": s2["planned_departure_ts"],
+                        "detail": (
+                            f"Shipment {s1['shipment_id']} ({s1['order_reference']}) completion (~{s1['estimated_completion_ts'][11:16]}) "
+                            f"conflicts with next shipment {s2['shipment_id']} ({s2['order_reference']}) planned departure at {s2['planned_departure_ts'][11:16]}."
+                        )
+                    })
+                # Check turnaround / transit buffer
+                elif s1["destination_facility_id"] != s2["origin_city"]:
+                    buffer_hours = (dt_dep2 - dt_finish1).total_seconds() / 3600.0
+                    if buffer_hours < 3.0:
+                        conflicts.append({
+                            "conflict_type": "INSUFFICIENT_TRANSIT_BUFFER",
+                            "first_shipment_id": s1["shipment_id"],
+                            "first_order_ref": s1["order_reference"],
+                            "first_completion_ts": s1["estimated_completion_ts"],
+                            "next_shipment_id": s2["shipment_id"],
+                            "next_order_ref": s2["order_reference"],
+                            "next_departure_ts": s2["planned_departure_ts"],
+                            "buffer_hours": round(buffer_hours, 1),
+                            "detail": (
+                                f"Insufficient turnaround buffer ({round(buffer_hours, 1)}h) between {s1['shipment_id']} completion in {s1['destination_facility_id']} "
+                                f"and {s2['shipment_id']} departure from {s2['origin_city']}."
+                            )
+                        })
+            except Exception:
+                pass
+
+        has_conflict = len(conflicts) > 0
+        summary_lines = [
+            f"Driver {driver['driver_name']} ({driver_id}) has {len(parsed_shipments)} shipment(s) assigned today:"
+        ]
+        for s in parsed_shipments:
+            summary_lines.append(
+                f"- {s['shipment_id']} ({s['order_reference']}): {s['origin_city']} -> {s['destination_facility_id']} | Status: {s['current_status']} | ETA: {s['effective_eta_ts'][11:16]} | Est. Completion: {s['estimated_completion_ts'][11:16]}"
+            )
+        if has_conflict:
+            summary_lines.append(f"⚠️ SCHEDULE CONFLICT DETECTED: {len(conflicts)} conflict(s) across consecutive shipments.")
+            for c in conflicts:
+                summary_lines.append(f"  * {c['detail']}")
+        else:
+            summary_lines.append("Workload schedule is feasible with adequate buffers.")
+
+        return {
+            "result_code": ResultCode.SCHEDULE_CONFLICT if has_conflict else ResultCode.AVAILABLE,
+            "driver_id": driver_id,
+            "driver_name": driver["driver_name"],
+            "total_shipments": len(parsed_shipments),
+            "shipments": parsed_shipments,
+            "has_schedule_conflict": has_conflict,
+            "conflicts": conflicts,
+            "workload_summary": "\n".join(summary_lines)
+        }
 
     def get_shipment_context(self, shipment_id: str) -> Optional[Dict[str, Any]]:
         """Retrieves comprehensive authoritative context for a single shipment."""

@@ -45,12 +45,12 @@ To maintain fair, efficient, and transparent operations, the system enforces a s
 
 ## 3. Real-World Walkthrough of Seeded Disruption Cases
 
-| Case | Scenario Reality | System & Agent Action |
-|---|---|---|
-| **Manoj Sharma (`SHP1006`)** | Delayed by highway traffic, new ETA 11:20 AM. Current slot (10:00–11:00) cannot be met. | Agent notes 11:00 slots are congested/blocked; finds 12:00 PM standard slots (D2 and D4). Driver chooses D4; system commits appointment and deactivates old slot. |
-| **Sandeep Meena (`DRV004`)** | Driver has 2 active shipments (`SHP1004` and `SHP1020`). Messages *"Late by 45 min"*. | Agent **does not guess**; asks a focused clarification on whether the delay affects order `ORD-260804-004` or `ORD-260804-020`. |
-| **Mohammed Salim (`SHP1015`)** | Cold-chain dairy shipment, ETA 18:30. Reefer bay D5 is under planned maintenance (`DEVT002`) from 18:00 to 22:00. | System recognizes zero feasible reefer capacity before facility closing; immediately creates escalation ticket `EXC005` for supervisor Neha Bansal and directs driver to cold-chain holding. |
-| **Competing Slot Race (`SHP1006` vs `SHP1012`)** | Both drivers choose Dock D4 at 12:00 PM simultaneously. | Driver A commits slot. Driver B receives instant `SLOT_CONFLICT` notification and is presented with alternative Dock D2 at 12:00 PM. **Zero double-booking occurs.** |
+| Case                                             | Scenario Reality                                                                                                  | System & Agent Action                                                                                                                                                                        |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Manoj Sharma (`SHP1006`)**                     | Delayed by highway traffic, new ETA 11:20 AM. Current slot (10:00–11:00) cannot be met.                           | Agent notes 11:00 slots are congested/blocked; finds 12:00 PM standard slots (D2 and D4). Driver chooses D4; system commits appointment and deactivates old slot.                            |
+| **Sandeep Meena (`DRV004`)**                     | Driver has 2 active shipments (`SHP1004` and `SHP1020`). Messages *"Late by 45 min"*.                             | Agent **does not guess**; asks a focused clarification on whether the delay affects order `ORD-260804-004` or `ORD-260804-020`.                                                              |
+| **Mohammed Salim (`SHP1015`)**                   | Cold-chain dairy shipment, ETA 18:30. Reefer bay D5 is under planned maintenance (`DEVT002`) from 18:00 to 22:00. | System recognizes zero feasible reefer capacity before facility closing; immediately creates escalation ticket `EXC005` for supervisor Neha Bansal and directs driver to cold-chain holding. |
+| **Competing Slot Race (`SHP1006` vs `SHP1012`)** | Both drivers choose Dock D4 at 12:00 PM simultaneously.                                                           | Driver A commits slot. Driver B receives instant `SLOT_CONFLICT` notification and is presented with alternative Dock D2 at 12:00 PM. **Zero double-booking occurs.**                         |
 
 ---
 

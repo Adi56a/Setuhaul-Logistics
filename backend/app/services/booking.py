@@ -254,6 +254,22 @@ class BookingService:
                 WHERE thread_id = ?;
             """, (thread_id,))
 
+            # 3. Insert notification into operational_messages for operations team
+            om_id = f"OM-{uuid.uuid4().hex[:6].upper()}"
+            msg_shipment = shipment_id or "GENERAL"
+            cursor.execute("""
+                INSERT INTO operational_messages (
+                    operational_message_id, shipment_id, channel, sender_address,
+                    recipient_address, subject, message_body, sent_at, delivery_status
+                ) VALUES (?, ?, 'EMAIL', 'agent@setuhaul.example', 'operations@setuhaul.example', ?, ?, ?, 'SENT');
+            """, (
+                om_id,
+                msg_shipment,
+                f"ESCALATION ALERT: {exception_type} on {msg_shipment} (Severity: {severity_code})",
+                f"Automated Human Escalation Ticket {exc_id}: {description} (Driver: {driver_id}). Supervisor intervention required.",
+                now_ts
+            ))
+
             conn.commit()
 
         return {

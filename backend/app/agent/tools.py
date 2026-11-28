@@ -44,15 +44,40 @@ def resolve_driver(driver_id: Optional[str] = None, phone: Optional[str] = None)
 
 
 @tool
-def get_shipment_details(shipment_id: str) -> str:
+def get_driver_workload(driver_id: str) -> str:
+    """
+    Retrieve authoritative workload schedule for a driver.
+    Evaluates all assigned shipments, planned departures, delivery ETAs,
+    expected unload completion times, and detects scheduling conflicts
+    or insufficient turnaround buffers between consecutive deliveries.
+    """
+    res = _feasibility.get_driver_workload(driver_id=driver_id)
+    return json.dumps(res, indent=2)
+
+
+@tool
+def get_shipment_details(shipment_id: str, requester_driver_id: Optional[str] = None) -> str:
     """
     Retrieve authoritative details for a specific shipment including product category,
     load weight (kg), required dock type (STANDARD, REEFER, HEAVY), temperature requirements,
     expected unload duration (minutes), destination facility, and current appointment.
+    STRICT ROLE-BASED ACCESS CONTROL: If requester_driver_id is provided, enforces that
+    the requesting driver is the assigned driver for this shipment. Cross-driver queries
+    are strictly rejected with ACCESS_DENIED.
     """
     ctx = _feasibility.get_shipment_context(shipment_id)
     if not ctx:
         return json.dumps({"error": f"Shipment {shipment_id} not found."})
+
+    # Enforce driver data isolation
+    if requester_driver_id and requester_driver_id != "UNKNOWN":
+        assigned_driver = ctx.get("driver_id")
+        if assigned_driver and assigned_driver != requester_driver_id:
+            return json.dumps({
+                "error": "ACCESS_DENIED",
+                "message": f"Security Violation: Driver '{requester_driver_id}' is not authorized to access details for shipment '{shipment_id}' assigned to another driver."
+            })
+
     return json.dumps(dict(ctx), indent=2)
 
 
@@ -194,6 +219,7 @@ def escalate_to_human_operator(
 
 ALL_AGENT_TOOLS = [
     resolve_driver,
+    get_driver_workload,
     get_shipment_details,
     update_driver_eta,
     find_feasible_dock_slots,

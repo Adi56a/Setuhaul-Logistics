@@ -301,6 +301,16 @@ def list_drivers():
     return {"drivers": drivers, "count": len(drivers)}
 
 
+@app.get("/api/drivers/{driver_id}/workload", tags=["Driver Chat"])
+def get_driver_workload(driver_id: str):
+    """
+    Evaluates driver workload across all daily assignments and detects
+    consecutive delivery conflicts or turnaround buffer issues.
+    """
+    res = feasibility.get_driver_workload(driver_id)
+    return res
+
+
 @app.post("/api/chat", tags=["Driver Chat"])
 def chat(request: ChatRequest):
     """
