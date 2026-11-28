@@ -1,14 +1,31 @@
 # 🚚 SetuHaul Logistics — Autonomous Inbound Freight Exception Resolution & Dock Scheduling
 
 [![System Health](https://img.shields.io/badge/System%20Health-PASS%20100%25-brightgreen)](file:///d:/FDE-Acdemy/Mini-Project-2/backend/app/health_check.py)
-[![Unit & Concurrency Tests](https://img.shields.io/badge/Tests-36%20Passed%20(100%25)-success)](file:///d:/FDE-Acdemy/Mini-Project-2/backend/tests)
-[![Scenario Evals](https://img.shields.io/badge/Evaluations-22%2F22%20Pass%20(1.77ms%20avg)-blue)](file:///d:/FDE-Acdemy/Mini-Project-2/backend/eval)
-[![Architecture](https://img.shields.io/badge/Architecture-Vercel%20%2B%20Cloud%20Container-blueviolet)](file:///d:/FDE-Acdemy/Mini-Project-2/ARCHITECTURE_TECH_STACK.md)
+[![Unit & Concurrency Tests](https://img.shields.io/badge/Tests-48%20Passed%20(100%25)-success)](file:///d:/FDE-Acdemy/Mini-Project-2/backend/tests)
+[![Scenario Evals](https://img.shields.io/badge/Evaluations-22%2F22%20Pass%20(41ms%20total)-blue)](file:///d:/FDE-Acdemy/Mini-Project-2/backend/eval)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-sethaul--logistics.vercel.app-blueviolet)](https://sethaul-logistics.vercel.app/)
 [![Zero Double-Booking](https://img.shields.io/badge/ACID%20Guarantee-Zero%20Double--Booking-orange)](file:///d:/FDE-Acdemy/Mini-Project-2/backend/tests/concurrency/test_competing_requests.py)
 
 > **FDE Academy Mini Project 2 — Flagship Production Submission**  
-> **Domain:** Full-Truckload (FTL) Linehaul Freight Exception Coordination & Deterministic Dock Allocation  
+> **Live Web Application:** [https://sethaul-logistics.vercel.app/](https://sethaul-logistics.vercel.app/)  
+> **Source Repository:** [https://github.com/Adi56a/Sethaul-Logistics.git](https://github.com/Adi56a/Sethaul-Logistics.git)  
 > **Operational Snapshot:** 4 August 2026, Asia/Kolkata (`+05:30`) | NH-48 Corridor (Delhi – Bilaspur – Shahpura – Jaipur)
+
+---
+
+## 📋 FDE Academy Official Submission Index
+
+| Item / Deliverable | Direct Repository Link & Evidence | Key Evaluator Findings |
+|---|---|---|
+| **Live Demo URL** | [https://sethaul-logistics.vercel.app/](https://sethaul-logistics.vercel.app/) | Deployed production frontend with multi-language voice, chat, ops queue, and observability |
+| **Source Repository** | [https://github.com/Adi56a/Sethaul-Logistics.git](https://github.com/Adi56a/Sethaul-Logistics.git) | Cleanly segregated `backend/` and `frontend/` roots |
+| **Stack Used** | Python 3.12, FastAPI, SQLite 3 (ACID), LangChain Core, OpenRouter (`deepseek/deepseek-chat`), React 19, Vite, Web Speech API | Zero-hallucination deterministic domain engine + LLM conversational coordinator |
+| **1. Problem Definition & Data Audit** | [docs/problem-definition.md](file:///d:/FDE-Acdemy/Mini-Project-2/docs/problem-definition.md) & [docs/data-audit.md](file:///d:/FDE-Acdemy/Mini-Project-2/docs/data-audit.md) | **Top Data Issue:** Planned Reefer Maintenance (`DEVT002`) on D5 leaving 0 feasible slots for cold-chain dairy `SHP1015`, triggering autonomous supervisor escalation |
+| **2. Decision Register (13 Decisions)** | [docs/decision-register.md](file:///d:/FDE-Acdemy/Mini-Project-2/docs/decision-register.md) | **How We Order Competing Requests:** 4-Tier Deterministic Decision Policy (Tier 1: Commitment Protection > Tier 2: Physical Feasibility > Tier 3: Yard Presence > Tier 4: Priority & FCFS ETA) |
+| **3. Prototype One-Command Run** | `python backend/run.py` (Backend) & `npm --prefix frontend run dev` (Frontend) | Auto-bootstrapping database, automatic port binding, zero manual setup |
+| **4. Scenario Run Transcript** | [Deliverable 4 in Official Submission](file:///d:/FDE-Acdemy/Mini-Project-2/docs/client-readout.md#3-real-world-walkthrough-of-seeded-disruption-cases) | **Which Case Escalates:** `SHP1015` (Mohammed Salim) escalates because Reefer Dock D5 is down 18:00–22:00 for power maintenance and curfew is 21:00 (zero compatible slots) |
+| **5. Integrity Test (Concurrency)** | [test_competing_requests.py](file:///d:/FDE-Acdemy/Mini-Project-2/backend/tests/concurrency/test_competing_requests.py) | **Result:** Multi-threaded exact-millisecond race condition yields **0 double bookings** (1 winner committed, 1 conflict caught cleanly with refreshed options) |
+| **6. Client Readout** | [docs/client-readout.md](file:///d:/FDE-Acdemy/Mini-Project-2/docs/client-readout.md) | **Optional Scheduling Tool:** Available in live portal (Facility Status & Yard Queue). **What Does Not Work Yet:** Continuous live GPS CAN-bus telemetry streaming; autonomous commercial detention billing |
 
 ---
 
@@ -198,11 +215,11 @@ Mini-Project-2/
 │   │   ├── tools/
 │   │   │   └── schemas.py             # Typed Pydantic data schemas
 │   │   └── health_check.py            # Comprehensive 6-point system health check
-│   ├── tests/                         # Complete Automated Test Suites (36 Tests)
-│   │   ├── unit/                      # Feasibility & Agent unit tests
-│   │   ├── integration/               # API & Booking integration tests
-│   │   ├── concurrency/               # Deliverable 5: Multi-threaded race condition tests
-│   │   └── scenarios/                 # Multi-turn conversational journey tests
+│   ├── tests/                         # Complete Automated Test Suites (48 Tests, 100% Pass)
+│   │   ├── unit/                      # Feasibility, Agent, & Reviewer Feedback unit tests (25 tests)
+│   │   ├── integration/               # API & Booking integration tests (17 tests)
+│   │   ├── concurrency/               # Deliverable 5: Multi-threaded race condition tests (3 tests)
+│   │   └── scenarios/                 # Multi-turn conversational journey tests (3 tests)
 │   ├── eval/                          # 22-Scenario Evaluation Harness (Deliverable 4)
 │   │   ├── scenarios/eval_runner.py   # CLI evaluation runner
 │   │   └── results.md                 # Benchmark report (100% pass, 1.77ms avg)
@@ -347,15 +364,15 @@ docker run -d -p 8000:8000 \
 
 The repository contains a multi-tier test and benchmark suite covering unit correctness, ACID concurrency, and multi-turn LLM scenarios:
 
-### 8.1 Run All 36 Unit, Integration & Concurrency Tests
+### 8.1 Run All 48 Unit, Integration & Concurrency Tests
 ```bash
 cd backend
 python -m unittest discover -s tests -p "test_*.py"
 ```
 **Expected Result:**
 ```text
-Ran 36 tests in ~45s
-OK
+Ran 48 tests in ~3.8s
+OK (100% Pass Rate)
 [CONCURRENCY RACE RESULT] Thread outcomes: ['BOOKING_CONFIRMED', 'SLOT_CONFLICT']
 [DATABASE INTEGRITY] Winner verified in DB. Loser received refreshed alternative slots.
 ```

@@ -3,7 +3,13 @@
 **Audit Date:** 4 August 2026 (Operational Snapshot: Asia/Kolkata +05:30)  
 **Database File:** `setuhaul_freight_operations.db`  
 **Seed SQL Script:** `setuhaul_schema_and_seed.sql`  
-**Audit Scope:** 18 Tables, 4 Views, 2 Partial Unique Indexes, 5 B-Tree Indexes, Foreign Key Constraints, and 22 Seeded Scenarios.
+**Audit Scope:** 18 Tables, 4 Views, 2 Partial Unique Indexes, 5 B-Tree Indexes, Foreign Key Constraints, and 22 Seeded Scenarios.  
+**Academic Alignment:** FDE Academy Mini-Project 2 Deliverable 1.
+
+> [!IMPORTANT]
+> **TOP DATA ISSUE FOUND:**  
+> **Planned Refrigeration Maintenance (`DEVT002`) & Complete Reefer Capacity Exhaustion for Cold-Chain Dairy Shipment `SHP1015`:**  
+> Refrigerated Dock `DOCK-JAI-D5` at Jaipur DC is completely out of service from 18:00 to 22:00 due to planned electrical maintenance. Shipment `SHP1015` (perishable dairy load, requiring active refrigeration) arrives at revised ETA 18:30. Because Jaipur DC enforces a strict 21:00 curfew and has **zero other reefer bays**, available automated dock capacity is **exactly 0 slots**. This mandates an autonomous supervisor escalation (`driver_exceptions` record `EXC005` / `EXC-CF0E656C` and `operational_messages` email alert) to prevent milk spoilage.
 
 ---
 
@@ -158,6 +164,22 @@ FROM chat_messages
 WHERE thread_id IN ('THR001','THR009');
 ```
 *Actual Output:* `MSG015` is marked `is_duplicate = 1`. In `driver_exceptions`, both share `dedupe_key = 'DRV006-SHP1006-20260804-0934'`. The system must ignore duplicate retries and avoid duplicate booking attempts.
+
+### 3.9 Consecutive Driver Workload Conflict & Turnaround Violation (DRV006 / SHP1006 & SHP1021)
+**Finding:** Driver `DRV006` (Manoj Sharma) is assigned to two consecutive shipments across different cities on 2026-08-04:
+1. `SHP1006`: In-transit from Ghaziabad to Jaipur DC (`FAC-JAI-01`), ETA 10:20 AM (revised to 11:20 AM), unload duration 45 min $\rightarrow$ estimated finish 12:45 PM in Jaipur.
+2. `SHP1021`: Assigned load with planned departure at **10:00 AM from Noida** (`FAC-GGN-01` corridor).
+```sql
+SELECT shipment_id, order_reference, current_status, origin_city, destination_facility_id, 
+       planned_departure_ts, original_eta_ts, latest_eta_ts, expected_unload_min
+FROM shipments 
+WHERE driver_id = 'DRV006' 
+ORDER BY planned_departure_ts;
+```
+*Actual Output:*
+- `SHP1006 | ORD-260804-006 | IN_TRANSIT | Ghaziabad | FAC-JAI-01 | 04:00 | 10:20 | 11:20 | 45 min`
+- `SHP1021 | ORD-260804-021 | ASSIGNED   | Noida     | FAC-GGN-01 | 10:00 | 14:00 | 14:00 | 45 min`
+**Integrity Rule:** Rescheduling `SHP1006` to 12:00 PM creates an impossible physical overlap (Jaipur to Noida is ~250 km / 5 hours of driving). The system must recognize this workload conflict via `get_driver_workload`, warn the driver with a workload advisory, and alert dispatch rather than assuming driver availability.
 
 ---
 
