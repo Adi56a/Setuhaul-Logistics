@@ -67,6 +67,11 @@ class ScenarioResult(BaseModel):
     category: str
     status: str  # PASS, FAIL
     duration_ms: float
+    description: Optional[str] = None
+    input_context: Optional[str] = None
+    rule_enforced: Optional[str] = None
+    expected_outcome: Optional[str] = None
+    observed_output: Optional[str] = None
     assertions: List[Dict[str, Any]] = Field(default_factory=list)
     error_message: Optional[str] = None
 
