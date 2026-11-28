@@ -156,7 +156,7 @@ def favicon():
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@app.get("/", tags=["System"])
+@app.api_route("/", methods=["GET", "HEAD"], tags=["System"])
 def root(request: Request):
     """
     Root endpoint.
@@ -202,7 +202,7 @@ def root(request: Request):
     }
 
 
-@app.get("/health", tags=["System"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["System"])
 def health():
     """System health check, database integrity verification, and LLM readiness."""
     res = run_health_check(repo.db_path)
